@@ -1,0 +1,168 @@
+/* 文件容器管理页面样式 */
+:root {
+    --bg: #f4f7fb;
+    --card: #ffffff;
+    --accent: #2b87f0;
+    --accent-dark: #1e56b6;
+    --success: #10b981;
+    --danger: #ef4444;
+    --muted: #6b7280;
+    --border: #e6eef6;
+}
+/* dark theme variables applied when .theme-dark is added to body */
+.theme-dark{
+    --bg:#071025;
+    --card:#071b2e;
+    --accent:#00c2c2;
+    --muted:#94a3b8;
+    color:#e6eef6;
+}
+html,body{
+    height:100%;
+    margin:0;
+    font-family: 'Inter', 'Open Sans', Arial, sans-serif;
+    background: linear-gradient(180deg, #eef3fb 0%, #f7fbff 100%);
+    color:#1f2937;
+}
+#main{
+    max-width:1100px;
+    margin:40px auto;
+    background:var(--card);
+    padding:24px;
+    border-radius:10px;
+    box-shadow:0 6px 24px rgba(15,23,42,0.05);
+}
+#main h1{
+    color: black;
+    text-shadow:0 0 10px;
+    letter-spacing: 1px;
+    margin-top:12px;
+    margin-left:70px;
+}
+h1{
+    font-size: 1.5em;
+    margin: 0.9em 0;
+}
+/* 统一按钮样式 */
+.btn-primary{
+    background: linear-gradient(90deg,#2b6fd6 0%, #1e56b6 100%);
+    color: #fff;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(15,23,42,0.12);
+    font-size: 0.95rem;
+    transition: transform 0.2s ease;
+}
+.btn-primary:hover {
+    transform: translateY(-2px);
+}
+.btn-primary:focus {
+    outline: 3px solid rgba(43,111,214,0.18);
+    outline-offset: 2px;
+}
+.btn-sm{
+    background: linear-gradient(90deg,#2563eb 0%, #7c3aed 100%);
+    color: white;
+    border: none;
+    padding: 6px 8px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: transform 0.2s ease;
+}
+.btn-sm:hover {
+    transform: translateY(-2px);
+}
+.btn-sm:focus {
+    outline: 3px solid rgba(43,111,214,0.18);
+    outline-offset: 2px;
+}
+/* 保留原有的butt类作为兼容 */
+.butt{
+    background: linear-gradient(90deg,#2b6fd6 0%, #1e56b6 100%);
+    color: #fff;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(15,23,42,0.12);
+    font-size: 0.95rem;
+    transition: transform 0.2s ease;
+    position: absolute;
+    left: 795px;
+    top: 160px;
+}
+.butt:hover {
+    transform: translateY(-2px);
+}
+.butt:focus {
+    outline: 3px solid rgba(43,111,214,0.18);
+    outline-offset: 2px;
+}
+.butt1{
+    background: linear-gradient(90deg,#2563eb 0%, #7c3aed 100%);
+    color: white;
+    border: none;
+    padding: 6px 8px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: transform 0.2s ease;
+}
+.butt1:hover {
+    transform: translateY(-2px);
+}
+.butt1:focus {
+    outline: 3px solid rgba(43,111,214,0.18);
+    outline-offset: 2px;
+}
+
+/* 使用nice-table风格 */
+.nice-table{
+    width:100%;
+    border-collapse:separate;
+    border-spacing:0 12px;
+}
+.nice-table thead th{
+    background:#2b6fd6;
+    color:white;
+    padding:12px 14px;
+    border-top-left-radius:8px;
+    border-top-right-radius:8px;
+}
+.nice-table th, .nice-table td{
+    padding:12px 14px;
+    border-bottom:0;
+}
+.nice-table tr{
+    background:transparent;
+}
+.nice-table tbody tr{
+    background:var(--card);
+    border-radius:10px;
+    box-shadow:0 8px 28px rgba(2,6,23,0.06);
+}
+.nice-table tbody tr td{
+    background:transparent;
+}
+.nice-table tbody tr:last-child td{
+    border-bottom:none;
+}
+.nice-table td:first-child{
+    font-weight:600;
+}
+.nice-table tbody tr:hover{
+    transform: translateY(-2px);
+    box-shadow:0 12px 30px rgba(2,6,23,0.12);
+}
+
+/* 确保表头颜色正确显示 - 高优先级覆盖 */
+.nice-table thead th {
+    background: #2b6fd6 !important;
+    color: #ffffff !important;
+}
+

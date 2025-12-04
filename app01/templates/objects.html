@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>对象管理 - {{data2}}</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+    tailwind.config = {
+        theme: {
+            extend: {
+                colors: {
+                    'apple-blue': '#007AFF',
+                    'apple-green': '#34C759',
+                    'apple-purple': '#AF52DE',
+                }
+            }
+        }
+    }
+    </script>
+    {% load static %}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* 自定义tooltip样式 */
+        [data-tooltip] {
+            position: relative;
+        }
+        [data-tooltip]:hover::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 6px 12px;
+            background: rgba(0, 0, 0, 0.85);
+            color: white;
+            border-radius: 6px;
+            font-size: 12px;
+            white-space: nowrap;
+            z-index: 1000;
+            margin-bottom: 5px;
+            pointer-events: none;
+        }
+        [data-tooltip]:hover::before {
+            content: '';
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            border: 5px solid transparent;
+            border-top-color: rgba(0, 0, 0, 0.85);
+            z-index: 1000;
+            margin-bottom: -5px;
+        }
+        
+        /* 模态框样式 */
+        #preview-modal {
+            display: flex;
+        }
+        
+        #preview-modal.hidden {
+            display: none;
+        }
+        
+        #preview-modal .modal-content {
+            animation: modalFadeIn 0.3s ease-out forwards;
+        }
+        
+        @keyframes modalFadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.95) translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+        
+        #preview-modal.hidden .modal-content {
+            animation: modalFadeOut 0.2s ease-in forwards;
+        }
+        
+        @keyframes modalFadeOut {
+            from {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+            to {
+                opacity: 0;
+                transform: scale(0.95) translateY(-20px);
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- 固定顶部导航栏 -->
+    <nav class="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-b border-gray-200 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <!-- Logo/标题 -->
+                <div class="flex items-center gap-3">
+                    <svg class="w-8 h-8 text-blue-500" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/>
+                    </svg>
+                    <a href="/containers" class="text-lg font-semibold text-gray-900 hover:text-blue-600 transition-colors">容器管理系统</a>
+                </div>
+                
+                <!-- 返回按钮 -->
+                <a href="/containers" class="flex items-center gap-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-medium transition-all duration-200 ease-out hover:scale-105 active:scale-100">
+                    <i class="fas fa-arrow-left"></i>
+                    <span class="hidden sm:inline">返回上级页面</span>
+                </a>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- 内容区域（添加顶部padding以避免被固定导航栏遮挡） -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-8">
+        <!-- 页面标题 -->
+        <div class="mb-6">
+            <div class="flex items-center gap-3 mb-2">
+                <i class="fas fa-folder text-3xl text-blue-500"></i>
+                <h1 class="text-2xl sm:text-3xl font-bold text-gray-900">当前容器: <span class="text-blue-600">{{data2}}</span></h1>
+            </div>
+        </div>
+
+        <!-- 操作工具栏卡片 -->
+        <div class="mb-6 bg-gradient-to-br from-blue-50/50 to-gray-50/50 rounded-2xl p-6 border border-gray-200/60 shadow-sm hover:shadow-md transition-shadow duration-300">
+            <div class="flex flex-col gap-4">
+                <!-- 第一行：搜索和操作按钮 -->
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4">
+                    <!-- 搜索框 -->
+                    <div class="relative flex-1 min-w-0">
+                        <svg class="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
+                        </svg>
+                        <input 
+                            type="text" 
+                            id="search-box" 
+                            class="w-full h-12 pl-12 pr-4 bg-white border border-gray-300 rounded-xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-sm shadow-sm" 
+                            placeholder="搜索文件名..." 
+                        />
+                    </div>
+                    
+                    <!-- 刷新按钮 -->
+                    <button 
+                        onclick="location.reload()" 
+                        data-tooltip="刷新列表"
+                        class="flex-shrink-0 w-12 h-12 bg-blue-500 hover:bg-blue-600 text-white rounded-xl flex items-center justify-center shadow-md shadow-blue-500/30 hover:shadow-lg hover:shadow-blue-500/40 transition-all duration-200 ease-out hover:scale-110 hover:rotate-180 active:scale-100 group"
+                    >
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
+                        </svg>
+                    </button>
+                    
+                    <!-- 上传文件按钮 -->
+                    <button 
+                        onclick="document.getElementById('fileInput').click();"
+                        data-tooltip="上传文件"
+                        class="flex-shrink-0 flex items-center justify-center gap-2 px-6 h-12 bg-blue-500 hover:bg-blue-600 text-white rounded-xl font-medium shadow-md shadow-blue-500/30 hover:shadow-lg hover:shadow-blue-500/40 hover:scale-105 active:scale-100 transition-all duration-200 ease-out text-sm group"
+                    >
+                        <svg class="w-5 h-5 group-hover:rotate-90 transition-transform duration-200" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M19 13H13V19H11V13H5V11H11V5H13V11H19V13Z"/>
+                        </svg>
+                        <span>上传文件</span>
+                    </button>
+                </div>
+                
+                <!-- 第二行：文件类型筛选器 -->
+                {% if resp1 and has_objects %}
+                <div class="flex flex-col gap-2">
+                    <div class="text-xs font-medium text-gray-600 flex items-center gap-2">
+                        <i class="fas fa-filter"></i>
+                        <span>文件类型筛选：</span>
+                        <span id="filter-count" class="text-blue-600 font-semibold"></span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button 
+                            onclick="filterByType('all')" 
+                            data-filter-type="all"
+                            class="filter-btn px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 bg-blue-500 text-white shadow-md hover:shadow-lg hover:scale-105 active:scale-100"
+                        >
+                            <i class="fas fa-th-large mr-2"></i>全部
+                        </button>
+                        <button 
+                            onclick="filterByType('image')" 
+                            data-filter-type="image"
+                            class="filter-btn px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 bg-white text-gray-700 border border-gray-300 hover:bg-pink-50 hover:border-pink-300 hover:text-pink-600 hover:scale-105 active:scale-100"
+                        >
+                            <i class="fas fa-image mr-2"></i>图片
+                        </button>
+                        <button 
+                            onclick="filterByType('text')" 
+                            data-filter-type="text"
+                            class="filter-btn px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 bg-white text-gray-700 border border-gray-300 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-600 hover:scale-105 active:scale-100"
+                        >
+                            <i class="fas fa-file-alt mr-2"></i>文档
+                        </button>
+                        <button 
+                            onclick="filterByType('office')" 
+                            data-filter-type="office"
+                            class="filter-btn px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 bg-white text-gray-700 border border-gray-300 hover:bg-purple-50 hover:border-purple-300 hover:text-purple-600 hover:scale-105 active:scale-100"
+                        >
+                            <i class="fas fa-file-word mr-2"></i>Office
+                        </button>
+                        <button 
+                            onclick="filterByType('pdf')" 
+                            data-filter-type="pdf"
+                            class="filter-btn px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 bg-white text-gray-700 border border-gray-300 hover:bg-red-50 hover:border-red-300 hover:text-red-600 hover:scale-105 active:scale-100"
+                        >
+                            <i class="fas fa-file-pdf mr-2"></i>PDF
+                        </button>
+                        <button 
+                            onclick="filterByType('video')" 
+                            data-filter-type="video"
+                            class="filter-btn px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 bg-white text-gray-700 border border-gray-300 hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-600 hover:scale-105 active:scale-100"
+                        >
+                            <i class="fas fa-video mr-2"></i>视频
+                        </button>
+                        <button 
+                            onclick="filterByType('audio')" 
+                            data-filter-type="audio"
+                            class="filter-btn px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 bg-white text-gray-700 border border-gray-300 hover:bg-green-50 hover:border-green-300 hover:text-green-600 hover:scale-105 active:scale-100"
+                        >
+                            <i class="fas fa-music mr-2"></i>音频
+                        </button>
+                        <button 
+                            onclick="filterByType('code')" 
+                            data-filter-type="code"
+                            class="filter-btn px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 bg-white text-gray-700 border border-gray-300 hover:bg-yellow-50 hover:border-yellow-300 hover:text-yellow-600 hover:scale-105 active:scale-100"
+                        >
+                            <i class="fas fa-code mr-2"></i>代码
+                        </button>
+                        <button 
+                            onclick="filterByType('other')" 
+                            data-filter-type="other"
+                            class="filter-btn px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 bg-white text-gray-700 border border-gray-300 hover:bg-gray-50 hover:border-gray-400 hover:text-gray-700 hover:scale-105 active:scale-100"
+                        >
+                            <i class="fas fa-file mr-2"></i>其他
+                        </button>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- 文件列表卡片 -->
+        <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+            {% if resp1 and has_objects %}
+            <!-- 表格视图 -->
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-gray-50 border-b border-gray-200">
+                        <tr>
+                            <th class="px-4 sm:px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">名称</th>
+                            <th class="px-4 sm:px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider hidden md:table-cell">日期</th>
+                            <th class="px-4 sm:px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider hidden lg:table-cell">类型</th>
+                            <th class="px-4 sm:px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">大小</th>
+                            <th class="px-4 sm:px-6 py-4 text-center text-xs font-semibold text-gray-700 uppercase tracking-wider">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-100">
+                        {% for key in resp1 %}
+                        <tr data-file="{{key.name}}" data-file-type="{{key.file_type_category|default:'other'}}" class="file-row hover:bg-blue-50/50 transition-colors duration-200">
+                            <td class="px-4 sm:px-6 py-4 whitespace-nowrap">
+                                <div class="flex items-center gap-3">
+                                    <div class="flex-shrink-0 w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                                        <i class="fas fa-file text-blue-600 text-lg"></i>
+                                    </div>
+                                    <div class="min-w-0 flex-1">
+                                        <div class="text-sm font-semibold text-gray-900 truncate">{{ key.name }}</div>
+                                        <div class="text-xs text-gray-500 md:hidden">{{key.last_modified}}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-4 sm:px-6 py-4 whitespace-nowrap text-sm text-gray-700 hidden md:table-cell">{{key.last_modified}}</td>
+                            <td class="px-4 sm:px-6 py-4 whitespace-nowrap text-sm text-gray-600 hidden lg:table-cell" title="{{key.content_type|default:'-'}}">{{key.file_extension|default:"-"}}</td>
+                            <td class="px-4 sm:px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 file-size" data-bytes="{{key.bytes}}">{{key.bytes}}</td>
+                            <td class="px-4 sm:px-6 py-4 whitespace-nowrap text-center">
+                                <div class="flex items-center justify-center gap-2">
+                                    <button 
+                                        onclick='viewFile("{{data2}}", "{{key.name|escapejs}}", "{{key.content_type|escapejs}}", {{key.bytes|default:0}}, "{{key.file_type_category|default:"other"}}")'
+                                        data-tooltip="查看文件"
+                                        class="p-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-all duration-200 hover:scale-110 hover:rotate-6 active:scale-100 shadow-sm hover:shadow-md"
+                                    >
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    <button 
+                                        onclick='if(confirm("确认删除 {{key.name}} ?")) window.location.href="/main4/{{data2}}/{{key.name}}"'
+                                        data-tooltip="删除文件"
+                                        class="p-2 bg-red-500 hover:bg-red-600 text-white rounded-lg transition-all duration-200 hover:scale-110 hover:rotate-6 active:scale-100 shadow-sm hover:shadow-md"
+                                    >
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                    <button 
+                                        onclick='window.location.href="/download/{{data2}}/{{key.name}}"'
+                                        data-tooltip="下载文件"
+                                        class="p-2 bg-green-500 hover:bg-green-600 text-white rounded-lg transition-all duration-200 hover:scale-110 hover:rotate-6 active:scale-100 shadow-sm hover:shadow-md"
+                                    >
+                                        <i class="fas fa-download"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- 分页区域 -->
+            {% if resp1.paginator.num_pages > 1 %}
+            <div class="mt-6 py-4 border-t border-gray-200">
+                <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-4 px-4">
+                    <!-- 上一页按钮 -->
+                    {% if resp1.has_previous %}
+                        <a href="?page={{ resp1.previous_page_number }}{% if per_page %}&per_page={{ per_page }}{% endif %}" class="inline-flex items-center gap-1.5 px-4 py-2 bg-white border border-gray-300 rounded-lg text-gray-700 hover:bg-blue-50 hover:border-blue-400 hover:text-blue-600 transition-all duration-200 font-medium text-sm shadow-sm hover:shadow-md hover:scale-105 active:scale-100">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/>
+                            </svg>
+                            <span>上一页</span>
+                        </a>
+                    {% else %}
+                        <button disabled class="inline-flex items-center gap-1.5 px-4 py-2 bg-gray-100 border border-gray-200 rounded-lg text-gray-400 cursor-not-allowed font-medium text-sm opacity-50">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/>
+                            </svg>
+                            <span>上一页</span>
+                        </button>
+                    {% endif %}
+                    
+                    <!-- 页码信息 -->
+                    <span class="px-4 py-2 text-gray-700 font-medium text-sm bg-gray-50 rounded-lg border border-gray-200 whitespace-nowrap">
+                        第 {{resp1.number}} 页 / 共 {{resp1.paginator.num_pages}} 页
+                    </span>
+                    
+                    <!-- 下一页按钮 -->
+                    {% if resp1.has_next %}
+                        <a href="?page={{resp1.next_page_number}}{% if per_page %}&per_page={{ per_page }}{% endif %}" class="inline-flex items-center gap-1.5 px-4 py-2 bg-white border border-gray-300 rounded-lg text-gray-700 hover:bg-blue-50 hover:border-blue-400 hover:text-blue-600 transition-all duration-200 font-medium text-sm shadow-sm hover:shadow-md hover:scale-105 active:scale-100">
+                            <span>下一页</span>
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/>
+                            </svg>
+                        </a>
+                    {% else %}
+                        <button disabled class="inline-flex items-center gap-1.5 px-4 py-2 bg-gray-100 border border-gray-200 rounded-lg text-gray-400 cursor-not-allowed font-medium text-sm opacity-50">
+                            <span>下一页</span>
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/>
+                            </svg>
+                        </button>
+                    {% endif %}
+                    
+                    <!-- 每页显示条数配置 -->
+                    {% if per_page %}
+                    <div class="flex items-center gap-2 text-sm text-gray-600 whitespace-nowrap">
+                        <span>每页显示：</span>
+                        <select id="per-page-select" onchange="changePerPage(this.value)" class="px-3 py-1.5 border border-gray-300 rounded-lg bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 cursor-pointer hover:border-blue-400 hover:bg-blue-50">
+                            <option value="5" {% if per_page == 5 %}selected{% endif %}>5 条</option>
+                            <option value="10" {% if per_page == 10 %}selected{% endif %}>10 条</option>
+                            <option value="20" {% if per_page == 20 %}selected{% endif %}>20 条</option>
+                            <option value="50" {% if per_page == 50 %}selected{% endif %}>50 条</option>
+                        </select>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+            
+            {%else%}
+            <!-- 空状态 -->
+            <div class="p-12 text-center">
+                <div class="flex flex-col items-center justify-center gap-4">
+                    <div class="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mb-4">
+                        <svg class="w-10 h-10 text-gray-400" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-900 mb-2">暂无文件</h3>
+                    <p class="text-sm text-gray-500 mb-6 max-w-md">上传您的第一个文件开始使用对象存储</p>
+                    <button onclick="document.getElementById('fileInput').click();" class="inline-flex items-center gap-2 px-6 py-3 bg-blue-500 hover:bg-blue-600 text-white rounded-xl font-medium shadow-md shadow-blue-500/30 hover:shadow-lg hover:shadow-blue-500/40 hover:scale-105 active:scale-100 transition-all duration-200 ease-out group">
+                        <svg class="w-5 h-5 group-hover:rotate-90 transition-transform duration-200" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M19 13H13V19H11V13H5V11H11V5H13V11H19V13Z"/>
+                        </svg>
+                        <span>上传文件</span>
+                    </button>
+                </div>
+            </div>
+            {%endif%}
+        </div>
+
+        <!-- 上传文件表单（隐藏） -->
+        <form method="post" action="/upload/{{data2}}/" enctype="multipart/form-data" style="display: none;">
+            {% csrf_token %}
+            <input type="file" name="myfile" id="fileInput" required onchange="this.form.submit();" />
+        </form>
+    </div>
+
+    <!-- 文件预览模态框 -->
+    <div id="preview-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm transition-opacity duration-300" onclick="closePreviewModal()">
+        <div class="modal-content bg-white rounded-2xl shadow-2xl max-w-4xl w-full mx-4 max-h-[90vh] flex flex-col transform transition-all duration-300 scale-95 opacity-0" onclick="event.stopPropagation()">
+            <!-- 模态框头部 -->
+            <div class="flex items-center justify-between p-4 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-gray-50 rounded-t-2xl">
+                <div class="flex items-center gap-3 min-w-0 flex-1">
+                    <div class="flex-shrink-0 w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-file text-blue-600"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <h3 id="modal-file-name" class="text-lg font-semibold text-gray-900 truncate">文件名</h3>
+                        <p id="modal-file-info" class="text-xs text-gray-500">加载中...</p>
+                    </div>
+                </div>
+                <button onclick="closePreviewModal()" class="flex-shrink-0 w-10 h-10 flex items-center justify-center text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-all duration-200">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            
+            <!-- 模态框内容区域 -->
+            <div class="flex-1 overflow-auto p-6 bg-gray-50">
+                <!-- 加载状态 -->
+                <div id="modal-loading" class="flex flex-col items-center justify-center py-12">
+                    <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mb-4"></div>
+                    <p class="text-sm text-gray-500">正在加载文件预览...</p>
+                </div>
+                
+                <!-- 预览内容 -->
+                <div id="modal-content" class="hidden">
+                    <!-- 图片预览 -->
+                    <div id="modal-image" class="hidden text-center">
+                        <img id="modal-image-src" src="" alt="" class="max-w-full max-h-[60vh] mx-auto rounded-lg shadow-lg">
+                    </div>
+                    
+                    <!-- 文本预览 -->
+                    <div id="modal-text" class="hidden">
+                        <div class="bg-white rounded-lg border border-gray-200 p-4">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-sm font-medium text-gray-700">
+                                    <i class="fas fa-file-alt text-blue-500 mr-2"></i>文本预览
+                                </span>
+                                <button onclick="copyModalText()" class="px-3 py-1.5 bg-blue-500 hover:bg-blue-600 text-white rounded-lg text-sm font-medium transition-all duration-200 hover:scale-105">
+                                    <i class="fas fa-copy mr-1"></i>复制
+                                </button>
+                            </div>
+                            <pre id="modal-text-content" class="custom-scrollbar overflow-auto max-h-[50vh] bg-gray-50 p-4 rounded-lg text-sm text-gray-800 font-mono whitespace-pre-wrap break-words"></pre>
+                        </div>
+                    </div>
+                    
+                    <!-- 错误提示 -->
+                    <div id="modal-error" class="hidden text-center py-12">
+                        <div class="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-exclamation-triangle text-4xl text-red-500"></i>
+                        </div>
+                        <h3 class="text-lg font-semibold text-gray-900 mb-2">预览加载失败</h3>
+                        <p id="modal-error-message" class="text-sm text-gray-500 mb-6">无法预览此文件</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 模态框底部操作栏 -->
+            <div class="flex items-center justify-between p-4 border-t border-gray-200 bg-white rounded-b-2xl">
+                <div class="flex items-center gap-2">
+                    <span class="text-xs text-gray-500">
+                        <i class="fas fa-info-circle mr-1"></i>快速预览
+                    </span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <a id="modal-detail-link" href="#" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-sm font-medium transition-all duration-200 hover:scale-105">
+                        <i class="fas fa-external-link-alt mr-2"></i>查看详情
+                    </a>
+                    <a id="modal-download-link" href="#" class="px-4 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg text-sm font-medium transition-all duration-200 hover:scale-105">
+                        <i class="fas fa-download mr-2"></i>下载
+                    </a>
+                    <button onclick="closePreviewModal()" class="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg text-sm font-medium transition-all duration-200 hover:scale-105">
+                        <i class="fas fa-times mr-2"></i>关闭
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 页脚版权信息 -->
+    <footer class="mt-12 py-6 text-center border-t border-gray-200">
+        <p class="text-sm text-gray-500">© 2025 容器管理系统</p>
+    </footer>
+
+    <script type="text/javascript">
+    // 查看文件函数（判断使用模态框还是详情页）
+    function viewFile(containerName, fileName, contentType, fileSize, fileCategory) {
+        // 判断是否使用模态框快速预览
+        // 条件：文件大小 < 5MB 且是图片或文本类型
+        const fileSizeMB = (fileSize || 0) / (1024 * 1024);
+        const useModal = fileSizeMB < 5 && (fileCategory === 'image' || fileCategory === 'text');
+        
+        if (useModal) {
+            // 使用模态框快速预览
+            openPreviewModal(containerName, fileName, contentType);
+        } else {
+            // 跳转到详情页
+            const encodedName = encodeURIComponent(fileName);
+            const encodedType = encodeURIComponent(contentType);
+            const url = `/main3/${encodeURIComponent(containerName)}/${encodedName}/?content_type=${encodedType}`;
+            window.location.href = url;
+        }
+    }
+    
+    // 打开预览模态框
+    function openPreviewModal(containerName, fileName, contentType) {
+        const modal = document.getElementById('preview-modal');
+        const modalFileName = document.getElementById('modal-file-name');
+        const modalFileInfo = document.getElementById('modal-file-info');
+        const modalLoading = document.getElementById('modal-loading');
+        const modalContent = document.getElementById('modal-content');
+        const modalImage = document.getElementById('modal-image');
+        const modalText = document.getElementById('modal-text');
+        const modalError = document.getElementById('modal-error');
+        const modalDetailLink = document.getElementById('modal-detail-link');
+        const modalDownloadLink = document.getElementById('modal-download-link');
+        
+        // 设置文件名和链接
+        modalFileName.textContent = fileName;
+        modalFileInfo.textContent = '正在加载...';
+        
+        // 设置详情页和下载链接
+        const encodedName = encodeURIComponent(fileName);
+        const encodedType = encodeURIComponent(contentType);
+        modalDetailLink.href = `/main3/${encodeURIComponent(containerName)}/${encodedName}/?content_type=${encodedType}`;
+        modalDownloadLink.href = `/download/${encodeURIComponent(containerName)}/${encodedName}/`;
+        
+        // 重置状态
+        modalLoading.classList.remove('hidden');
+        modalContent.classList.add('hidden');
+        modalImage.classList.add('hidden');
+        modalText.classList.add('hidden');
+        modalError.classList.add('hidden');
+        
+        // 显示模态框
+        modal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+        
+        // AJAX加载文件内容
+        const previewUrl = `/preview_ajax/${encodeURIComponent(containerName)}/${encodedName}/?content_type=${encodedType}`;
+        
+        fetch(previewUrl)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    modalLoading.classList.add('hidden');
+                    modalContent.classList.remove('hidden');
+                    modalFileInfo.textContent = `文件大小: ${formatFileSize(data.file_size)} | 类型: ${data.file_category}`;
+                    
+                    if (data.file_category === 'image') {
+                        // 显示图片
+                        const img = document.getElementById('modal-image-src');
+                        img.src = `data:${data.content_type};base64,${data.content}`;
+                        modalImage.classList.remove('hidden');
+                    } else if (data.file_category === 'text') {
+                        // 显示文本
+                        const textContent = document.getElementById('modal-text-content');
+                        textContent.textContent = data.content;
+                        modalText.classList.remove('hidden');
+                    }
+                } else {
+                    // 显示错误
+                    showModalError(data.error || '预览加载失败');
+                }
+            })
+            .catch(error => {
+                console.error('预览加载失败:', error);
+                showModalError('网络错误，请稍后重试');
+            });
+    }
+    
+    // 显示模态框错误
+    function showModalError(message) {
+        const modalLoading = document.getElementById('modal-loading');
+        const modalContent = document.getElementById('modal-content');
+        const modalError = document.getElementById('modal-error');
+        const modalErrorMessage = document.getElementById('modal-error-message');
+        
+        modalLoading.classList.add('hidden');
+        modalContent.classList.remove('hidden');
+        modalError.classList.remove('hidden');
+        modalErrorMessage.textContent = message;
+    }
+    
+    // 关闭预览模态框
+    function closePreviewModal() {
+        const modal = document.getElementById('preview-modal');
+        modal.classList.add('hidden');
+        document.body.style.overflow = '';
+        
+        // 清理内容
+        setTimeout(() => {
+            document.getElementById('modal-image-src').src = '';
+            document.getElementById('modal-text-content').textContent = '';
+        }, 300);
+    }
+    
+    // 复制模态框中的文本
+    function copyModalText() {
+        const textContent = document.getElementById('modal-text-content');
+        const text = textContent.textContent || textContent.innerText;
+        
+        navigator.clipboard.writeText(text).then(function() {
+            const btn = event.target.closest('button');
+            const originalHTML = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-check mr-1"></i>已复制';
+            btn.classList.add('bg-green-500', 'hover:bg-green-600');
+            btn.classList.remove('bg-blue-500', 'hover:bg-blue-600');
+            
+            setTimeout(function() {
+                btn.innerHTML = originalHTML;
+                btn.classList.remove('bg-green-500', 'hover:bg-green-600');
+                btn.classList.add('bg-blue-500', 'hover:bg-blue-600');
+            }, 2000);
+        }).catch(function(err) {
+            console.error('复制失败:', err);
+            alert('复制失败，请手动选择文本复制');
+        });
+    }
+    
+    // ESC键关闭模态框
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            const modal = document.getElementById('preview-modal');
+            if (!modal.classList.contains('hidden')) {
+                closePreviewModal();
+            }
+        }
+    });
+    
+    // 每页显示条数切换函数
+    function changePerPage(value) {
+        const url = new URL(window.location.href);
+        url.searchParams.set('per_page', value);
+        url.searchParams.set('page', '1'); // 重置到第一页
+        window.location.href = url.toString();
+    }
+    
+    // 文件大小格式化
+    function formatFileSize(bytes) {
+        if (!bytes || bytes === 0) return '0 B';
+        const k = 1024;
+        const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+    }
+    
+    // 格式化所有文件大小
+    document.querySelectorAll('.file-size').forEach(el => {
+        const bytes = parseInt(el.getAttribute('data-bytes')) || 0;
+        if (bytes > 0) {
+            el.textContent = formatFileSize(bytes);
+        }
+    });
+    
+    // 文件类型筛选功能
+    let currentFilter = 'all';
+    
+    function filterByType(type) {
+        currentFilter = type;
+        const rows = document.querySelectorAll('.file-row');
+        let visibleCount = 0;
+        
+        // 更新按钮样式
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            const btnType = btn.getAttribute('data-filter-type');
+            if (btnType === type) {
+                btn.className = 'filter-btn px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 bg-blue-500 text-white shadow-md hover:shadow-lg hover:scale-105 active:scale-100';
+            } else {
+                const colors = {
+                    'all': 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50',
+                    'image': 'bg-white text-gray-700 border border-gray-300 hover:bg-pink-50 hover:border-pink-300 hover:text-pink-600',
+                    'text': 'bg-white text-gray-700 border border-gray-300 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-600',
+                    'office': 'bg-white text-gray-700 border border-gray-300 hover:bg-purple-50 hover:border-purple-300 hover:text-purple-600',
+                    'pdf': 'bg-white text-gray-700 border border-gray-300 hover:bg-red-50 hover:border-red-300 hover:text-red-600',
+                    'video': 'bg-white text-gray-700 border border-gray-300 hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-600',
+                    'audio': 'bg-white text-gray-700 border border-gray-300 hover:bg-green-50 hover:border-green-300 hover:text-green-600',
+                    'code': 'bg-white text-gray-700 border border-gray-300 hover:bg-yellow-50 hover:border-yellow-300 hover:text-yellow-600',
+                    'other': 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50 hover:border-gray-400 hover:text-gray-700'
+                };
+                btn.className = 'filter-btn px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ' + colors[btnType] + ' hover:scale-105 active:scale-100';
+            }
+        });
+        
+        // 筛选文件行
+        applyFilters();
+    }
+    
+    // 应用筛选和搜索
+    function applyFilters() {
+        const rows = document.querySelectorAll('.file-row');
+        let visibleCount = 0;
+        const searchQuery = document.getElementById('search-box') ? document.getElementById('search-box').value.trim().toLowerCase() : '';
+        
+        rows.forEach(row => {
+            const fileType = row.getAttribute('data-file-type') || 'other';
+            const fileName = row.getAttribute('data-file') || '';
+            
+            // 同时应用类型筛选和搜索筛选
+            const matchType = currentFilter === 'all' || fileType === currentFilter;
+            const matchSearch = !searchQuery || fileName.toLowerCase().includes(searchQuery);
+            
+            if (matchType && matchSearch) {
+                row.style.display = '';
+                visibleCount++;
+            } else {
+                row.style.display = 'none';
+            }
+        });
+        
+        // 更新计数显示
+        const filterNames = {
+            'all': '全部文件',
+            'image': '图片文件',
+            'text': '文档文件',
+            'office': 'Office文件',
+            'pdf': 'PDF文件',
+            'video': '视频文件',
+            'audio': '音频文件',
+            'code': '代码文件',
+            'other': '其他文件'
+        };
+        const countElement = document.getElementById('filter-count');
+        if (countElement) {
+            countElement.textContent = `显示 ${visibleCount} 个${filterNames[currentFilter] || '文件'}`;
+        }
+    }
+    
+    // 搜索功能（与筛选器结合）
+    (function(){
+        const search = document.getElementById('search-box');
+        if(search){
+            search.addEventListener('input', function(){
+                applyFilters();
+            });
+        }
+    })();
+    
+    // 页面加载时初始化筛选器
+    document.addEventListener('DOMContentLoaded', function() {
+        filterByType('all');
+    });
+    </script>
+</body>
+</html>
